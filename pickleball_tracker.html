@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mango Pickling — Win Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #c8f04b;
+    --dark: #0f1a0a;
+    --card: #1a2812;
+    --card2: #243318;
+    --border: #2e4a1e;
+    --muted: #6b8a56;
+    --text: #e8f5d0;
+    --accent: #ff6b35;
+    --gold: #ffd700;
+    --silver: #c0c0c0;
+    --bronze: #cd7f32;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 16px 60px; }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 36px 0 28px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .logo-block h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 76px);
+    line-height: 0.9;
+    color: var(--green);
+    letter-spacing: 2px;
+  }
+  .logo-block p {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .season-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 18px;
+    text-align: right;
+  }
+  .season-badge .label { font-size: 10px; text-transform: uppercase; letter-spacing: 3px; color: var(--muted); }
+  .season-badge .val { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--green); }
+
+  /* TABS */
+  .tabs { display: flex; gap: 0; margin: 28px 0 0; border-bottom: 1px solid var(--border); }
+  .tab {
+    background: none; border: none; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 2px;
+    padding: 12px 20px; cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: color .2s, border-color .2s;
+  }
+  .tab.active { color: var(--green); border-bottom-color: var(--green); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* PANELS */
+  .panel { display: none; padding-top: 28px; }
+  .panel.active { display: block; }
+
+  /* LEADERBOARD */
+  .podium { display: flex; justify-content: center; align-items: flex-end; gap: 12px; margin-bottom: 36px; }
+  .podium-slot {
+    display: flex; flex-direction: column; align-items: center;
+    flex: 1; max-width: 200px;
+  }
+  .podium-name {
+    font-weight: 600; font-size: 13px; text-align: center;
+    margin-bottom: 6px; color: var(--text); max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .podium-stat { font-family: 'Bebas Neue', sans-serif; font-size: 22px; margin-bottom: 4px; }
+  .podium-pct { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .podium-block {
+    width: 100%; border-radius: 8px 8px 0 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 48px; color: rgba(0,0,0,0.35);
+  }
+  .p1 .podium-block { background: var(--gold); height: 120px; }
+  .p2 .podium-block { background: var(--silver); height: 88px; }
+  .p3 .podium-block { background: var(--bronze); height: 68px; }
+  .p1 .podium-stat { color: var(--gold); }
+  .p2 .podium-stat { color: var(--silver); }
+  .p3 .podium-stat { color: var(--bronze); }
+
+  .lb-table { width: 100%; border-collapse: collapse; }
+  .lb-table th {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 3px;
+    color: var(--muted); text-align: left; padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .lb-table th:not(:first-child) { text-align: center; }
+  .lb-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .lb-table td:not(:first-child) { text-align: center; }
+  .lb-table tr:last-child td { border-bottom: none; }
+  .lb-table tbody tr:hover td { background: var(--card); }
+  .rank-num { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--muted); width: 32px; display: inline-block; }
+  .wins-cell { color: var(--green); font-weight: 600; }
+  .losses-cell { color: var(--accent); }
+  .pct-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .pct-bar { background: var(--border); border-radius: 4px; height: 6px; flex: 1; overflow: hidden; }
+  .pct-fill { background: var(--green); height: 100%; border-radius: 4px; transition: width .5s; }
+  .pct-label { font-size: 12px; color: var(--muted); min-width: 36px; text-align: right; }
+  .games-played { color: var(--muted); font-size: 13px; }
+
+  /* LOG GAME */
+  .log-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px;
+  }
+  .log-card h2 { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--green); margin-bottom: 6px; }
+  .log-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+  .field-label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 8px; display: block; }
+  .field-group { margin-bottom: 20px; }
+
+  .player-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px;
+  }
+  .player-chip {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; cursor: pointer; font-size: 13px; font-weight: 500;
+    transition: all .15s; text-align: center; user-select: none;
+    position: relative; overflow: hidden;
+  }
+  .player-chip:hover { border-color: var(--muted); }
+  .player-chip.winner { background: rgba(200,240,75,0.12); border-color: var(--green); color: var(--green); }
+  .player-chip.loser  { background: rgba(255,107,53,0.1); border-color: var(--accent); color: var(--accent); }
+  .chip-badge {
+    position: absolute; top: 4px; right: 6px;
+    font-size: 9px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7;
+  }
+
+  .result-toggle { display: flex; gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .result-btn {
+    flex: 1; background: none; border: none; padding: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px; cursor: pointer;
+    transition: all .15s; color: var(--muted);
+  }
+  .result-btn.w.active { background: rgba(200,240,75,0.15); color: var(--green); }
+  .result-btn.l.active { background: rgba(255,107,53,0.12); color: var(--accent); }
+
+  .log-submit {
+    width: 100%; padding: 14px;
+    background: var(--green); color: var(--dark);
+    border: none; border-radius: 8px; font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px; letter-spacing: 2px; cursor: pointer;
+    transition: opacity .2s, transform .1s;
+    margin-top: 8px;
+  }
+  .log-submit:hover { opacity: 0.9; }
+  .log-submit:active { transform: scale(0.99); }
+  .log-submit:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--green); color: var(--dark); padding: 12px 28px;
+    border-radius: 100px; font-weight: 600; font-size: 14px;
+    transition: transform .3s cubic-bezier(.34,1.56,.64,1); z-index: 999;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* PLAYERS */
+  .player-mgmt { display: flex; gap: 10px; margin-bottom: 20px; }
+  .player-mgmt input {
+    flex: 1; background: var(--card); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none;
+  }
+  .player-mgmt input:focus { border-color: var(--green); }
+  .player-mgmt input::placeholder { color: var(--muted); }
+  .add-btn {
+    background: var(--green); color: var(--dark); border: none;
+    border-radius: 8px; padding: 10px 20px; font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px; letter-spacing: 1px; cursor: pointer; white-space: nowrap;
+  }
+  .player-list { display: flex; flex-direction: column; gap: 6px; }
+  .player-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px;
+  }
+  .player-row-name { font-size: 14px; font-weight: 500; }
+  .del-btn {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 18px; line-height: 1; transition: color .15s;
+  }
+  .del-btn:hover { color: var(--accent); }
+
+  /* HISTORY */
+  .hist-entry {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .hist-date { font-size: 11px; color: var(--muted); min-width: 80px; }
+  .hist-player { font-weight: 600; font-size: 14px; }
+  .hist-result {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+    font-weight: 700; padding: 3px 10px; border-radius: 100px;
+  }
+  .hist-result.w { background: rgba(200,240,75,0.15); color: var(--green); }
+  .hist-result.l { background: rgba(255,107,53,0.1); color: var(--accent); }
+  .hist-del {
+    margin-left: auto; background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 16px; transition: color .15s;
+  }
+  .hist-del:hover { color: var(--accent); }
+
+  .empty-state { text-align: center; padding: 48px 0; color: var(--muted); font-size: 14px; }
+  .empty-state span { font-size: 40px; display: block; margin-bottom: 12px; }
+
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--muted); letter-spacing: 2px; margin-bottom: 14px; }
+
+  @media (max-width: 500px) {
+    .podium { gap: 6px; }
+    .lb-table .hide-sm { display: none; }
+    .player-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo-block">
+      <h1>Mango<br>Pickling</h1>
+      <p>Weekend Warriors Win Tracker</p>
+    </div>
+    <div class="season-badge">
+      <div class="label">Season</div>
+      <div class="val" id="season-label">2025</div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('leaderboard')">🏆 Leaderboard</button>
+    <button class="tab" onclick="switchTab('log')">➕ Log Game</button>
+    <button class="tab" onclick="switchTab('history')">📋 History</button>
+    <button class="tab" onclick="switchTab('players')">👤 Players</button>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="panel active" id="tab-leaderboard">
+    <div id="podium-area"></div>
+    <div class="section-title">Full Rankings</div>
+    <table class="lb-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Player</th>
+          <th>W</th>
+          <th>L</th>
+          <th>GP</th>
+          <th class="hide-sm">Win %</th>
+        </tr>
+      </thead>
+      <tbody id="lb-body"></tbody>
+    </table>
+    <div id="lb-empty" class="empty-state" style="display:none">
+      <span>🥒</span>No games logged yet. Head to Log Game to get started!
+    </div>
+  </div>
+
+  <!-- LOG GAME -->
+  <div class="panel" id="tab-log">
+    <div class="log-card">
+      <h2>Log a Result</h2>
+      <p>Select the player, then mark Win or Loss for that game.</p>
+
+      <div class="field-group">
+        <label class="field-label">Select Player</label>
+        <div class="player-grid" id="log-player-grid"></div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Result</label>
+        <div class="result-toggle">
+          <button class="result-btn w" onclick="setResult('w')">🏆 Win</button>
+          <button class="result-btn l" onclick="setResult('l')">😬 Loss</button>
+        </div>
+      </div>
+
+      <button class="log-submit" id="log-submit-btn" onclick="submitLog()" disabled>Record Result</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="panel" id="tab-history">
+    <div class="section-title">Recent Results</div>
+    <div id="history-list"></div>
+    <div id="hist-empty" class="empty-state" style="display:none">
+      <span>📋</span>No results logged yet.
+    </div>
+  </div>
+
+  <!-- PLAYERS -->
+  <div class="panel" id="tab-players">
+    <div class="section-title">Manage Roster</div>
+    <div class="player-mgmt">
+      <input type="text" id="new-player-input" placeholder="Enter player name…" onkeydown="if(event.key==='Enter')addPlayer()">
+      <button class="add-btn" onclick="addPlayer()">Add Player</button>
+    </div>
+    <div class="player-list" id="player-list"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let state = JSON.parse(localStorage.getItem('pickle_glory') || 'null') || {
+  players: ['Aatish','Amit','Anand','Anish','Ashish','Chirag','Dipul','Harit','Koshy','Kunal','Lovin','Madhav','Maran','Naveen','Nav','Prash','Ruchik','Sunil','Tej','Sanjeev','Raj','Umang','Nirav','Shridhar','Vamsi','Samir','Tapan','Sachin','Adeesh'],
+  records: {},   // { name: {w:0, l:0} }
+  history: []    // [{id, player, result, date}]
+};
+
+let logPlayer = null, logResult = null;
+
+function save() { localStorage.setItem('pickle_glory', JSON.stringify(state)); }
+
+// ── TABS ───────────────────────────────────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'leaderboard') renderLeaderboard();
+  if (id === 'log') renderLogGrid();
+  if (id === 'history') renderHistory();
+  if (id === 'players') renderPlayerList();
+}
+
+// ── LEADERBOARD ────────────────────────────────────────────────────────────
+function getStats() {
+  return state.players.map(name => {
+    const r = state.records[name] || {w:0,l:0};
+    const gp = r.w + r.l;
+    const pct = gp ? r.w / gp : 0;
+    return { name, w: r.w, l: r.l, gp, pct };
+  }).sort((a,b) => b.pct - a.pct || b.w - a.w || a.l - b.l);
+}
+
+function renderLeaderboard() {
+  const stats = getStats();
+  const hasGames = stats.some(s => s.gp > 0);
+  document.getElementById('lb-empty').style.display = hasGames ? 'none' : '';
+
+  // Podium
+  const podArea = document.getElementById('podium-area');
+  const top3 = stats.filter(s => s.gp > 0).slice(0, 3);
+  if (top3.length >= 2) {
+    const order = top3.length >= 3
+      ? [top3[1], top3[0], top3[2]]
+      : [top3[1], top3[0]];
+    const cls = top3.length >= 3 ? ['p2','p1','p3'] : ['p2','p1'];
+    const medals = ['🥈','🥇','🥉'];
+    const podHTML = order.map((p, i) => `
+      <div class="podium-slot ${cls[i]}">
+        <div class="podium-name">${p.name}</div>
+        <div class="podium-stat">${p.w}W</div>
+        <div class="podium-pct">${(p.pct*100).toFixed(0)}% win rate</div>
+        <div class="podium-block">${medals[i]}</div>
+      </div>`).join('');
+    podArea.innerHTML = `<div class="podium">${podHTML}</div>`;
+  } else {
+    podArea.innerHTML = '';
+  }
+
+  // Table
+  const tbody = document.getElementById('lb-body');
+  tbody.innerHTML = stats.map((s, i) => `
+    <tr>
+      <td><span class="rank-num">${i+1}</span></td>
+      <td style="font-weight:500">${s.name}</td>
+      <td class="wins-cell">${s.w}</td>
+      <td class="losses-cell">${s.l}</td>
+      <td class="games-played">${s.gp}</td>
+      <td class="hide-sm">
+        <div class="pct-bar-wrap">
+          <div class="pct-bar"><div class="pct-fill" style="width:${(s.pct*100).toFixed(1)}%"></div></div>
+          <span class="pct-label">${s.gp ? (s.pct*100).toFixed(0)+'%' : '—'}</span>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+// ── LOG GAME ───────────────────────────────────────────────────────────────
+function renderLogGrid() {
+  logPlayer = null; logResult = null;
+  document.querySelectorAll('.result-btn').forEach(b => b.classList.remove('active'));
+  updateSubmitBtn();
+  const grid = document.getElementById('log-player-grid');
+  grid.innerHTML = state.players.map(name => `
+    <div class="player-chip" onclick="selectPlayer('${escapeName(name)}')" id="chip-${escapeName(name)}">${name}</div>
+  `).join('');
+}
+
+function escapeName(n) { return n.replace(/'/g, "\\'"); }
+
+function selectPlayer(name) {
+  logPlayer = name;
+  document.querySelectorAll('.player-chip').forEach(c => { c.classList.remove('winner','loser'); c.querySelector('.chip-badge')?.remove(); });
+  const chip = document.getElementById('chip-' + name);
+  if (chip) {
+    chip.classList.add(logResult === 'w' ? 'winner' : logResult === 'l' ? 'loser' : 'winner');
+    if (!logResult) chip.classList.add('winner');
+  }
+  updateSubmitBtn();
+}
+
+function setResult(r) {
+  logResult = r;
+  document.querySelectorAll('.result-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.result-btn.${r}`).classList.add('active');
+  if (logPlayer) selectPlayer(logPlayer);
+  updateSubmitBtn();
+}
+
+function updateSubmitBtn() {
+  document.getElementById('log-submit-btn').disabled = !(logPlayer && logResult);
+}
+
+function submitLog() {
+  if (!logPlayer || !logResult) return;
+  if (!state.records[logPlayer]) state.records[logPlayer] = {w:0,l:0};
+  state.records[logPlayer][logResult]++;
+  state.history.unshift({
+    id: Date.now(),
+    player: logPlayer,
+    result: logResult,
+    date: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})
+  });
+  save();
+  showToast(logResult === 'w' ? `🏆 Win logged for ${logPlayer}!` : `Logged loss for ${logPlayer}`);
+  renderLogGrid();
+}
+
+// ── HISTORY ────────────────────────────────────────────────────────────────
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  const empty = document.getElementById('hist-empty');
+  if (!state.history.length) { list.innerHTML=''; empty.style.display=''; return; }
+  empty.style.display = 'none';
+  list.innerHTML = state.history.map(h => `
+    <div class="hist-entry">
+      <span class="hist-date">${h.date}</span>
+      <span class="hist-player">${h.player}</span>
+      <span class="hist-result ${h.result}">${h.result === 'w' ? 'WIN' : 'LOSS'}</span>
+      <button class="hist-del" onclick="deleteEntry(${h.id})" title="Delete">×</button>
+    </div>`).join('');
+}
+
+function deleteEntry(id) {
+  const entry = state.history.find(h => h.id === id);
+  if (!entry) return;
+  if (!state.records[entry.player]) return;
+  state.records[entry.player][entry.result] = Math.max(0, (state.records[entry.player][entry.result]||0) - 1);
+  state.history = state.history.filter(h => h.id !== id);
+  save();
+  renderHistory();
+  showToast('Entry removed');
+}
+
+// ── PLAYERS ────────────────────────────────────────────────────────────────
+function renderPlayerList() {
+  const list = document.getElementById('player-list');
+  list.innerHTML = state.players.map(name => `
+    <div class="player-row">
+      <span class="player-row-name">${name}</span>
+      <button class="del-btn" onclick="removePlayer('${escapeName(name)}')" title="Remove">×</button>
+    </div>`).join('');
+}
+
+function addPlayer() {
+  const input = document.getElementById('new-player-input');
+  const name = input.value.trim();
+  if (!name) return;
+  if (state.players.includes(name)) { showToast('Player already exists'); return; }
+  state.players.push(name);
+  save();
+  input.value = '';
+  renderPlayerList();
+  showToast(`${name} added to roster 🥒`);
+}
+
+function removePlayer(name) {
+  if (!confirm(`Remove ${name} from the roster? Their records will be kept.`)) return;
+  state.players = state.players.filter(p => p !== name);
+  save();
+  renderPlayerList();
+  showToast(`${name} removed`);
+}
+
+// ── TOAST ──────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+document.getElementById('season-label').textContent = new Date().getFullYear();
+renderLeaderboard();
+</script>
+</body>
+</html>
